@@ -1,0 +1,7 @@
+{
+  "appId": "com.quetchu.ocr",
+  "appName": "Quét Chữ AI",
+  "webDir": "www",
+  "backgroundColor": "#0B0F19",
+  "android": { "allowMixedContent": false }
+}
