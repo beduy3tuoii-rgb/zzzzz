@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0B0F19">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Quét Chữ OCR (Dark Mode) - Android &amp; Firefox Web App</title>
+    <!-- Tải Tailwind CSS và Font Inter -->
+    <link rel="stylesheet" href="tailwind.css">
+    
+    <style>
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background-color: #0B0F19;
+            color: #F8FAFC;
+            color-scheme: dark;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Thanh cuộn tối dịu mắt */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0F19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-[#0B0F19] text-[#F8FAFC] min-h-screen flex flex-col selection:bg-blue-500/30 selection:text-blue-200">
+
+    <!-- Thanh tiêu đề trên cùng tối màu tinh tế -->
+    <header class="bg-[#111827]/95 backdrop-blur-md border-b border-[#334155]/80 sticky top-0 z-30 shadow-lg shadow-black/30">
+        <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <!-- Icon máy quét SVG sáng rõ -->
+                <div class="p-2 rounded-xl bg-blue-500/15 border border-blue-500/30 text-[#60A5FA]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg leading-tight text-[#F8FAFC]">Quét Chữ AI (Auto)</h1>
+                    <p class="text-xs text-[#94A3B8]">Gửi ảnh vào là tự động quét ngay</p>
+                </div>
+            </div>
+            <!-- Nút bật/tắt cài đặt API -->
+            <button id="btnToggleSettings" type="button" class="px-3 py-2 rounded-xl bg-[#1E293B] hover:bg-[#334155] border border-[#334155] active:scale-95 transition flex items-center space-x-1.5 text-xs font-medium text-[#CBD5E1]">
+                <svg class="w-4 h-4 text-[#60A5FA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>API Key</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 py-4 space-y-4">
+
+        <!-- Khu vực cấu hình API Key & Model -->
+        <section id="settingsPanel" class="bg-[#1E293B] rounded-2xl shadow-lg shadow-black/25 border border-[#334155] p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm text-[#F8FAFC] flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]"></span>
+                    Cấu hình Google Gemini API
+                </h2>
+                <span id="saveStatus" class="text-xs text-emerald-400 font-medium hidden">Đã lưu tự động</span>
+            </div>
+
+            <!-- Nhập API Key -->
+            <div>
+                <label for="inputApiKey" class="block text-xs font-medium text-[#CBD5E1] mb-1.5">Google API Key (Lưu trên trình duyệt của bạn)</label>
+                <div class="relative flex items-center">
+                    <input type="password" id="inputApiKey" placeholder="Dán mã AIzaSy... vào đây"
+                        class="w-full pl-3.5 pr-12 py-2.5 text-sm bg-[#0F172A] text-[#F8FAFC] placeholder-[#64748B] border border-[#334155] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-[#3B82F6] transition">
+                    <button type="button" id="btnToggleKeyVisibility" class="absolute right-2 p-1.5 text-[#94A3B8] hover:text-[#F8FAFC] transition" title="Hiện/Ẩn mã">
+                        <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chọn Model -->
+            <div>
+                <label for="selectModel" class="block text-xs font-medium text-[#CBD5E1] mb-1.5">Chế độ chọn Model AI</label>
+                <select id="selectModel" class="w-full px-3.5 py-2.5 text-sm bg-[#0F172A] text-[#F8FAFC] border border-[#334155] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-[#3B82F6] transition">
+                    <option value="auto">Tự động (Chống quá tải - Khuyên dùng)</option>
+                    <option value="gemini-3.8-flash">Gemini 3.8 Flash (Nhanh &amp; Chính xác nhất)</option>
+                    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Siêu nhẹ, ít bận)</option>
+                    <option value="gemini-3.8-pro">Gemini 3.8 Pro (Dự phòng cao cấp)</option>
+                </select>
+                <p class="text-[11px] text-[#94A3B8] mt-1.5">Khi chọn <strong>Tự động</strong>, web sẽ tự chuyển sang model dự phòng nếu máy chủ đang bận.</p>
+            </div>
+        </section>
+
+        <!-- Khu vực chọn hoặc chụp ảnh (Tự động quét ngay khi nạp ảnh) -->
+        <section id="dropZone" class="bg-[#1E293B] rounded-2xl shadow-lg shadow-black/25 border-2 border-dashed border-[#334155] hover:border-[#60A5FA] transition p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm text-[#F8FAFC]">1. Gửi ảnh vào (Tự động quét ngay)</h2>
+                <span class="text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-medium">Auto-Scan Bật</span>
+            </div>
+
+            <!-- Input file ẩn được kích hoạt trực tiếp qua .click() để tương thích Firefox Android & Desktop -->
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+            <input type="file" id="galleryInput" accept="image/*" class="hidden">
+
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Nút Chụp ảnh trực tiếp -->
+                <button type="button" id="btnCamera"
+                    class="cursor-pointer select-none flex flex-col items-center justify-center p-4 rounded-2xl bg-blue-500/10 hover:bg-blue-500/20 active:scale-95 border border-blue-500/35 text-[#60A5FA] transition">
+                    <svg class="w-8 h-8 mb-1.5 text-[#3B82F6] pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="font-semibold text-sm text-[#F8FAFC] pointer-events-none">Chụp ảnh mới</span>
+                    <span class="text-[11px] text-[#93C5FD] mt-0.5 pointer-events-none">Chụp xong tự quét</span>
+                </button>
+
+                <!-- Nút Chọn từ thư viện -->
+                <button type="button" id="btnGallery"
+                    class="cursor-pointer select-none flex flex-col items-center justify-center p-4 rounded-2xl bg-[#0F172A]/80 hover:bg-[#0F172A] active:scale-95 border border-[#334155] text-[#CBD5E1] transition">
+                    <svg class="w-8 h-8 mb-1.5 text-[#94A3B8] pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span class="font-semibold text-sm text-[#F8FAFC] pointer-events-none">Thư viện ảnh</span>
+                    <span class="text-[11px] text-[#94A3B8] mt-0.5 pointer-events-none">Chọn hoặc Dán ảnh</span>
+                </button>
+            </div>
+
+            <!-- Thanh chọn chế độ quét nhanh -->
+            <div class="flex items-center gap-2.5 pt-0.5">
+                <label for="scanMode" class="text-xs font-medium text-[#CBD5E1] shrink-0">Chế độ:</label>
+                <select id="scanMode" class="flex-1 text-xs bg-[#0F172A] border border-[#334155] rounded-xl px-3 py-2.5 text-[#F8FAFC] font-medium focus:outline-none focus:ring-2 focus:ring-[#3B82F6] transition">
+                    <option value="bank" selected>Tách thông tin chuyển khoản (Mặc định)</option>
+                    <option value="raw">Trích xuất nguyên văn (Giữ xuống dòng)</option>
+                    <option value="translate">Quét &amp; Dịch sang Tiếng Việt</option>
+                    <option value="table">Trích xuất bảng biểu / Số liệu gọn gàng</option>
+                </select>
+            </div>
+
+            <!-- Khung xem trước ảnh kèm lớp phủ Loading khi đang tự động quét -->
+            <div id="previewContainer" class="hidden space-y-2.5 pt-1">
+                <div class="relative rounded-2xl overflow-hidden bg-[#0B0F19] border border-[#334155] flex items-center justify-center max-h-64">
+                    <img id="imgPreview" src="" alt="Ảnh xem trước" class="max-h-64 w-auto object-contain">
+
+                    <!-- Lớp phủ hiệu ứng đang quét trực tiếp trên ảnh -->
+                    <div id="imageScanOverlay" class="hidden absolute inset-0 bg-[#0B0F19]/80 backdrop-blur-[2px] flex flex-col items-center justify-center text-[#F8FAFC] p-4 text-center">
+                        <svg class="w-9 h-9 animate-spin text-[#60A5FA] mb-2" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                        </svg>
+                        <span id="overlayStatusTitle" class="font-semibold text-sm tracking-wide text-[#F8FAFC]">Đang tự động quét chữ...</span>
+                        <span id="overlayStatusSub" class="text-[11px] text-[#93C5FD] mt-0.5">Vui lòng chờ trong giây lát</span>
+                    </div>
+
+                    <span id="imageInfoBadge" class="absolute bottom-2 right-2 bg-[#0F172A]/85 border border-[#334155] text-[#CBD5E1] text-[11px] px-2.5 py-1 rounded-full backdrop-blur-sm">
+                        Đã tối ưu dung lượng
+                    </span>
+                </div>
+
+                <!-- Nút phụ Quét lại -->
+                <button type="button" id="btnScan"
+                    class="w-full py-2.5 px-4 rounded-xl bg-[#0F172A] hover:bg-[#334155]/70 border border-[#334155] active:scale-[0.99] text-[#CBD5E1] font-semibold text-xs flex items-center justify-center space-x-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg id="scanIcon" class="w-4 h-4 text-[#60A5FA]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <svg id="loadingSpinner" class="w-4 h-4 animate-spin text-[#60A5FA] hidden" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span id="btnScanText">Quét lại ảnh này</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Khu vực kết quả văn bản -->
+        <section class="bg-[#1E293B] rounded-2xl shadow-lg shadow-black/25 border border-[#334155] p-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h2 class="font-semibold text-sm text-[#F8FAFC] flex items-center gap-2">
+                    <span>2. Văn bản trích xuất</span>
+                    <span id="resultLoadingBadge" class="hidden text-[11px] bg-blue-500/20 text-[#60A5FA] border border-blue-500/30 px-2.5 py-0.5 rounded-full animate-pulse font-medium">Đang nhận diện...</span>
+                </h2>
+                <span id="charCount" class="text-xs text-[#94A3B8]">0 ký tự • 0 từ</span>
+            </div>
+
+            <textarea id="txtResult" rows="7" placeholder="Chọn hoặc chụp ảnh ở trên, chữ sẽ tự động hiện ra ngay tại đây..."
+                class="w-full p-3.5 text-sm leading-relaxed bg-[#0F172A] text-[#F8FAFC] placeholder-[#64748B] border border-[#334155] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#3B82F6] focus:border-[#3B82F6] resize-y transition"></textarea>
+
+            <!-- Nút Sao chép văn bản duy nhất, to rõ dễ bấm trên điện thoại -->
+            <button type="button" id="btnCopy"
+                class="w-full py-3.5 px-4 rounded-xl bg-[#3B82F6] hover:bg-blue-500 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-blue-600/25 transition">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Sao chép văn bản</span>
+            </button>
+        </section>
+
+        <!-- Hướng dẫn cài ra màn hình chính Android -->
+        <section class="bg-[#111827] border border-[#334155] rounded-2xl p-4 text-xs text-[#CBD5E1] space-y-1.5">
+            <div class="font-bold flex items-center gap-1.5 text-sm text-[#60A5FA]">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                Mẹo dùng như ứng dụng thật trên Android:
+            </div>
+            <p class="leading-relaxed text-[#94A3B8]">
+                Mở trang này bằng trình duyệt <strong class="text-[#F8FAFC]">Google Chrome</strong> hoặc <strong class="text-[#F8FAFC]">Firefox</strong> trên điện thoại &rarr; bấm dấu <strong class="text-[#F8FAFC]">3 chấm (&#8942;)</strong> ở góc trên bên phải &rarr; chọn <strong class="text-[#60A5FA]">"Thêm vào Màn hình chính" (Add to Home screen)</strong>. Biểu tượng app sẽ xuất hiện ngoài màn hình điện thoại để mở nhanh bất cứ lúc nào!
+            </p>
+        </section>
+    </main>
+
+    <!-- Thông báo nổi (Toast) thay thế alert() -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#1E293B] border border-[#475569] text-[#F8FAFC] text-xs sm:text-sm font-medium shadow-xl shadow-black/50 opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2 max-w-[90vw] text-center">
+        <span id="toastMessage">Thông báo</span>
+    </div>
+
+    <!-- Canvas ẩn để nén và thu nhỏ kích thước ảnh -->
+    <canvas id="compressCanvas" class="hidden"></canvas>
+
+    <script>
+        // Khai báo các phần tử DOM
+        const inputApiKey = document.getElementById('inputApiKey');
+        const selectModel = document.getElementById('selectModel');
+        const saveStatus = document.getElementById('saveStatus');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const btnToggleSettings = document.getElementById('btnToggleSettings');
+        const btnToggleKeyVisibility = document.getElementById('btnToggleKeyVisibility');
+
+        const cameraInput = document.getElementById('cameraInput');
+        const galleryInput = document.getElementById('galleryInput');
+        const btnCamera = document.getElementById('btnCamera');
+        const btnGallery = document.getElementById('btnGallery');
+        const dropZone = document.getElementById('dropZone');
+        const scanMode = document.getElementById('scanMode');
+
+        const previewContainer = document.getElementById('previewContainer');
+        const imgPreview = document.getElementById('imgPreview');
+        const imageScanOverlay = document.getElementById('imageScanOverlay');
+        const overlayStatusTitle = document.getElementById('overlayStatusTitle');
+        const overlayStatusSub = document.getElementById('overlayStatusSub');
+        const imageInfoBadge = document.getElementById('imageInfoBadge');
+        const btnScan = document.getElementById('btnScan');
+        const btnScanText = document.getElementById('btnScanText');
+        const scanIcon = document.getElementById('scanIcon');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const resultLoadingBadge = document.getElementById('resultLoadingBadge');
+
+        const txtResult = document.getElementById('txtResult');
+        const charCount = document.getElementById('charCount');
+        const btnCopy = document.getElementById('btnCopy');
+        const compressCanvas = document.getElementById('compressCanvas');
+
+        // Lưu chuỗi Base64 của ảnh đã nén và trạng thái đang quét
+        let compressedBase64 = '';
+        let isScanning = false;
+
+        // Khóa lưu trữ cục bộ
+        const STORAGE_KEY_API = 'gemini_ocr_api_key';
+        const STORAGE_KEY_MODEL = 'gemini_ocr_model_id';
+        const STORAGE_KEY_MODE = 'gemini_ocr_scan_mode';
+
+        // Danh sách model dự phòng theo thứ tự ưu tiên để chống lỗi quá tải (503 / high demand)
+        const FALLBACK_MODELS = [
+            'gemini-3.8-flash',
+            'gemini-3.5-flash-lite',
+            'gemini-3.8-pro'
+        ];
+
+        // Trình bọc localStorage an toàn (không lỗi khi Firefox mở chế độ riêng tư / chặn lưu trữ)
+        function safeStorageGet(key) {
+            try {
+                return window.localStorage ? window.localStorage.getItem(key) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function safeStorageSet(key, value) {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(key, value);
+                }
+            } catch (e) {
+                console.warn('Không thể ghi localStorage:', e);
+            }
+        }
+
+        // Hiển thị thông báo nổi thay cho alert()
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            toastMessage.textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 3500);
+        }
+
+        // Khôi phục cấu hình đã lưu khi mở trang
+        function initSavedConfig() {
+            const savedKey = safeStorageGet(STORAGE_KEY_API);
+            const savedModel = safeStorageGet(STORAGE_KEY_MODEL);
+            const savedMode = safeStorageGet(STORAGE_KEY_MODE);
+
+            if (savedKey) {
+                inputApiKey.value = savedKey;
+                settingsPanel.classList.add('hidden');
+            }
+
+            const deprecatedModels = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+            if (savedModel && !deprecatedModels.includes(savedModel) && Array.from(selectModel.options).some(opt => opt.value === savedModel)) {
+                selectModel.value = savedModel;
+            } else {
+                selectModel.value = 'auto';
+                safeStorageSet(STORAGE_KEY_MODEL, 'auto');
+            }
+
+            if (savedMode && Array.from(scanMode.options).some(opt => opt.value === savedMode)) {
+                scanMode.value = savedMode;
+            } else {
+                scanMode.value = 'bank';
+                safeStorageSet(STORAGE_KEY_MODE, 'bank');
+            }
+        }
+
+        // Tự động lưu cấu hình khi thay đổi
+        let saveTimer = null;
+        function saveConfigAuto() {
+            safeStorageSet(STORAGE_KEY_API, inputApiKey.value.trim());
+            safeStorageSet(STORAGE_KEY_MODEL, selectModel.value);
+            safeStorageSet(STORAGE_KEY_MODE, scanMode.value);
+
+            saveStatus.classList.remove('hidden');
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                saveStatus.classList.add('hidden');
+            }, 1500);
+        }
+
+        inputApiKey.addEventListener('input', saveConfigAuto);
+        selectModel.addEventListener('change', saveConfigAuto);
+        scanMode.addEventListener('change', () => {
+            saveConfigAuto();
+            if (compressedBase64 && !isScanning) {
+                runAutoScan();
+            }
+        });
+
+        // Bật/tắt bảng cài đặt API Key
+        btnToggleSettings.addEventListener('click', () => {
+            settingsPanel.classList.toggle('hidden');
+            if (!settingsPanel.classList.contains('hidden')) {
+                inputApiKey.focus();
+            }
+        });
+
+        // Ẩn/hiện API Key
+        btnToggleKeyVisibility.addEventListener('click', () => {
+            const isPassword = inputApiKey.type === 'password';
+            inputApiKey.type = isPassword ? 'text' : 'password';
+        });
+
+        // Cập nhật số ký tự và số từ
+        function updateWordStats() {
+            const text = txtResult.value;
+            const chars = text.length;
+            const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+            charCount.textContent = `${chars.toLocaleString('vi-VN')} ký tự • ${words.toLocaleString('vi-VN')} từ`;
+        }
+
+        txtResult.addEventListener('input', updateWordStats);
+
+        // Lấy câu lệnh prompt phù hợp với chế độ quét
+        function getPromptByMode(mode) {
+            switch (mode) {
+                case 'translate':
+                    return 'Đọc toàn bộ văn bản trong ảnh này và dịch sang Tiếng Việt tự nhiên, chính xác. Chỉ trả về nội dung đã dịch, không thêm lời giải thích.';
+                case 'table':
+                    return 'Trích xuất toàn bộ bảng biểu, số liệu và văn bản trong ảnh này theo bố cục cột/hàng rõ ràng, dễ đọc. Chỉ trả về dữ liệu trích xuất.';
+                case 'raw':
+                    return 'Trích xuất chính xác toàn bộ văn bản có trong ảnh này. Giữ nguyên xuống dòng, dấu câu và định dạng gốc, không thêm lời bình.';
+                case 'bank':
+                default:
+                    return [
+                        'Đọc ảnh bảng hoặc thông tin giao dịch ngân hàng và trích xuất CHÍNH XÁC 4 dòng theo đúng cấu trúc sau:',
+                        'Số tài khoản : [Số tài khoản]',
+                        'Tên tài khoản : [Tên chủ thể / chủ tài khoản]',
+                        'Ngân hàng : [Tên ngân hàng]',
+                        'Số tiền : [Số tiền kèm đơn vị đ nếu có]',
+                        '',
+                        'Yêu cầu bắt buộc: Chỉ trả về đúng 4 dòng như trên, giữ nguyên dấu hai chấm có khoảng trắng trước và sau (" : "), tuyệt đối không thêm cột ID, Trạng thái, Thời gian, dấu markdown (như ** hay ```) hay bất kỳ lời giải thích nào khác.'
+                    ].join('\n');
+            }
+        }
+
+        // Xử lý nạp ảnh, tự động thu nhỏ/nén tối ưu và kích hoạt quét tự động
+        function handleImageFile(file) {
+            if (!file) return;
+            if (file.type && !file.type.startsWith('image/')) {
+                showToast('Vui lòng chọn tệp hình ảnh hợp lệ.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxSide = 1600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxSide || height > maxSide) {
+                        const ratio = width / height;
+                        if (ratio > 1) {
+                            width = maxSide;
+                            height = Math.round(maxSide / ratio);
+                        } else {
+                            height = maxSide;
+                            width = Math.round(maxSide * ratio);
+                        }
+                    }
+
+                    compressCanvas.width = width;
+                    compressCanvas.height = height;
+                    const ctx = compressCanvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const dataUrl = compressCanvas.toDataURL('image/jpeg', 0.85);
+                    compressedBase64 = dataUrl.split(',')[1] || '';
+
+                    const approxKb = Math.max(1, Math.round((compressedBase64.length * 3) / 4 / 1024));
+                    imgPreview.src = dataUrl;
+                    imageInfoBadge.textContent = `${width}×${height} • ~${approxKb} KB`;
+                    previewContainer.classList.remove('hidden');
+
+                    // Tự động quét chữ ngay khi ảnh vừa được nạp
+                    runAutoScan();
+                };
+                img.onerror = () => {
+                    showToast('Không thể đọc ảnh này, vui lòng thử ảnh khác.');
+                };
+                img.src = event.target.result;
+            };
+            reader.onerror = () => {
+                showToast('Lỗi đọc tệp ảnh từ thiết bị.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Kích hoạt trực tiếp input file qua .click() trên Firefox Android & Desktop
+        btnCamera.addEventListener('click', () => {
+            cameraInput.value = '';
+            cameraInput.click();
+        });
+
+        btnGallery.addEventListener('click', () => {
+            galleryInput.value = '';
+            galleryInput.click();
+        });
+
+        // Lắng nghe sự kiện chọn từ Camera và Thư viện ảnh
+        cameraInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+                handleImageFile(file);
+            }
+            e.target.value = '';
+        });
+
+        galleryInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+                handleImageFile(file);
+            }
+            e.target.value = '';
+        });
+
+        // Hỗ trợ kéo thả ảnh trực tiếp vào khung
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-[#60A5FA]', 'bg-blue-500/5');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-[#60A5FA]', 'bg-blue-500/5');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-[#60A5FA]', 'bg-blue-500/5');
+            const file = e.dataTransfer?.files?.[0];
+            if (file) handleImageFile(file);
+        });
+
+        // Hỗ trợ dán ảnh từ bộ nhớ tạm (Ctrl+V / Paste trên điện thoại & Firefox)
+        window.addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.startsWith('image/')) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                        handleImageFile(file);
+                        break;
+                    }
+                }
+            }
+        });
+
+        // Bật/tắt trạng thái đang quét trên giao diện kèm thông báo tiến trình
+        function setScanningUI(active, statusText = 'Đang tự động quét chữ...', subText = 'Vui lòng chờ trong giây lát') {
+            isScanning = active;
+            btnScan.disabled = active;
+            if (active) {
+                overlayStatusTitle.textContent = statusText;
+                overlayStatusSub.textContent = subText;
+                resultLoadingBadge.textContent = statusText;
+                imageScanOverlay.classList.remove('hidden');
+                resultLoadingBadge.classList.remove('hidden');
+                scanIcon.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+                btnScanText.textContent = statusText;
+            } else {
+                imageScanOverlay.classList.add('hidden');
+                resultLoadingBadge.classList.add('hidden');
+                scanIcon.classList.remove('hidden');
+                loadingSpinner.classList.add('hidden');
+                btnScanText.textContent = 'Quét lại ảnh này';
+            }
+        }
+
+        // Hàm tạm dừng (ms) phục vụ cơ chế thử lại thông minh
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Kiểm tra lỗi có phải do máy chủ quá tải / giới hạn tạm thời / model không khả dụng không
+        function isTransientOrFallbackError(status, message) {
+            const msg = (message || '').toLowerCase();
+            return (
+                status === 429 ||
+                status === 500 ||
+                status === 502 ||
+                status === 503 ||
+                status === 504 ||
+                status === 404 ||
+                msg.includes('high demand') ||
+                msg.includes('overloaded') ||
+                msg.includes('unavailable') ||
+                msg.includes('resource exhausted') ||
+                msg.includes('quota') ||
+                msg.includes('try again later') ||
+                msg.includes('not found')
+            );
+        }
+
+        // Gọi API với 1 model cụ thể
+        async function callGeminiSingleModel(apiKey, modelId, payload) {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            let data = null;
+            try {
+                data = await response.json();
+            } catch (e) {
+                data = {};
+            }
+
+            if (!response.ok) {
+                const err = new Error(data?.error?.message || `Lỗi HTTP ${response.status}`);
+                err.status = response.status;
+                throw err;
+            }
+
+            return data;
+        }
+
+        // Xây dựng chuỗi model cần thử dựa theo lựa chọn của người dùng
+        function buildModelChain(selected) {
+            if (!selected || selected === 'auto') {
+                return [...FALLBACK_MODELS];
+            }
+            return [selected, ...FALLBACK_MODELS.filter(m => m !== selected)];
+        }
+
+        // Hàm thực thi quét chữ tự động qua Google Gemini API (Có Auto-Retry & Auto-Fallback)
+        async function runAutoScan() {
+            const apiKey = inputApiKey.value.trim();
+            const chosenModel = selectModel.value || 'auto';
+
+            if (!apiKey) {
+                settingsPanel.classList.remove('hidden');
+                inputApiKey.focus();
+                showToast('Vui lòng nhập Google API Key để bắt đầu tự động quét.');
+                return;
+            }
+
+            if (!compressedBase64) {
+                showToast('Chưa có ảnh để quét.');
+                return;
+            }
+
+            if (isScanning) return;
+
+            setScanningUI(true, 'Đang tự động quét chữ...', 'Đang kết nối AI nhận diện');
+
+            const payload = {
+                contents: [
+                    {
+                        parts: [
+                            {
+                                text: getPromptByMode(scanMode.value)
+                            },
+                            {
+                                inline_data: {
+                                    mime_type: 'image/jpeg',
+                                    data: compressedBase64
+                                }
+                            }
+                        ]
+                    }
+                ]
+            };
+
+            const modelChain = buildModelChain(chosenModel);
+            let finalData = null;
+            let lastError = null;
+            let usedModel = modelChain[0];
+
+            try {
+                for (let mIndex = 0; mIndex < modelChain.length; mIndex++) {
+                    const currentModel = modelChain[mIndex];
+                    usedModel = currentModel;
+
+                    const maxAttemptsPerModel = 2;
+                    for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt++) {
+                        try {
+                            if (mIndex > 0) {
+                                setScanningUI(
+                                    true,
+                                    'Máy chủ bận, chuyển model dự phòng...',
+                                    `Đang dùng ${currentModel}`
+                                );
+                            } else if (attempt > 1) {
+                                setScanningUI(
+                                    true,
+                                    'Máy chủ đang bận, tự động thử lại...',
+                                    `Lần thử ${attempt}/${maxAttemptsPerModel}`
+                                );
+                            }
+
+                            finalData = await callGeminiSingleModel(apiKey, currentModel, payload);
+                            break;
+                        } catch (err) {
+                            lastError = err;
+                            const isRetryable = isTransientOrFallbackError(err.status, err.message);
+
+                            if (!isRetryable) {
+                                throw err;
+                            }
+
+                            if (attempt < maxAttemptsPerModel) {
+                                setScanningUI(
+                                    true,
+                                    'Máy chủ đang bận, tự động thử lại...',
+                                    'Đang kết nối lại sau 1 giây'
+                                );
+                                await sleep(900 * attempt);
+                            }
+                        }
+                    }
+
+                    if (finalData) {
+                        break;
+                    }
+
+                    if (mIndex < modelChain.length - 1) {
+                        setScanningUI(
+                            true,
+                            'Máy chủ đang bận, chuyển model dự phòng...',
+                            `Đang chuyển sang ${modelChain[mIndex + 1]}`
+                        );
+                        await sleep(400);
+                    }
+                }
+
+                if (!finalData) {
+                    throw lastError || new Error('Tất cả máy chủ đều đang bận, vui lòng thử lại sau vài giây.');
+                }
+
+                const parts = finalData?.candidates?.[0]?.content?.parts || [];
+                const extractedText = parts.map(p => p.text || '').join('').trim();
+
+                if (extractedText) {
+                    txtResult.value = extractedText;
+                    updateWordStats();
+                    const fallbackNote = usedModel !== modelChain[0] ? ` (${usedModel})` : '';
+                    showToast(`Đã trích xuất văn bản xong!${fallbackNote}`);
+                } else {
+                    txtResult.value = '';
+                    updateWordStats();
+                    showToast('Không tìm thấy chữ trong ảnh này.');
+                }
+            } catch (error) {
+                console.error('Lỗi quét OCR:', error);
+                showToast('Lỗi: ' + error.message);
+            } finally {
+                setScanningUI(false);
+            }
+        }
+
+        // Nút phụ Quét lại ảnh hiện tại
+        btnScan.addEventListener('click', () => {
+            runAutoScan();
+        });
+
+        // Sao chép văn bản (Dùng document.execCommand('copy') tương thích tốt với mọi trình duyệt và iFrame)
+        btnCopy.addEventListener('click', () => {
+            if (!txtResult.value.trim()) {
+                showToast('Chưa có nội dung để sao chép.');
+                return;
+            }
+            txtResult.select();
+            txtResult.setSelectionRange(0, 999999);
+            try {
+                const success = document.execCommand('copy');
+                showToast(success ? 'Đã sao chép toàn bộ văn bản!' : 'Không thể sao chép tự động.');
+            } catch (err) {
+                showToast('Lỗi sao chép: ' + err.message);
+            }
+            window.getSelection().removeAllRanges();
+        });
+
+        // Khởi tạo cấu hình đã lưu khi mở trang
+        initSavedConfig();
+    </script>
+</body>
+</html>
